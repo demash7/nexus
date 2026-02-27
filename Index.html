@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NEXUS BACKTEST v3 — Configurabile</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#03050a;--panel:#080d15;--border:#0e1e30;--cyan:#00e5ff;--green:#00ff88;--red:#ff3355;--warn:#ffaa00;--purple:#bb77ff;--text:#c0d0e0;--dim:#4a6a8a;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.02) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;padding:12px;max-width:860px;margin:0 auto;}
+
+header{background:var(--panel);border:1px solid var(--border);padding:14px 18px;margin-bottom:12px;position:relative;overflow:hidden;}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),var(--green),transparent);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:4px;color:var(--cyan);}
+.logo em{color:var(--green);font-style:normal;}
+.subtitle{font-family:'Share Tech Mono',monospace;font-size:0.63rem;color:var(--dim);margin-top:2px;}
+
+.config-panel{background:var(--panel);border:1px solid var(--border);padding:16px;margin-bottom:12px;}
+.config-title{font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:3px;color:var(--dim);margin-bottom:14px;text-transform:uppercase;}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.param-row{display:flex;flex-direction:column;gap:5px;}
+.param-label{display:flex;justify-content:space-between;font-size:0.78rem;color:var(--dim);}
+.param-label span{color:var(--cyan);font-family:'Share Tech Mono',monospace;}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--border);outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--cyan);cursor:pointer;box-shadow:0 0 8px var(--cyan);}
+select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 8px;font-family:'Share Tech Mono',monospace;font-size:0.72rem;width:100%;outline:none;margin-top:10px;}
+.run-btn{width:100%;margin-top:14px;padding:12px;background:transparent;border:1px solid var(--green);color:var(--green);font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:4px;cursor:pointer;transition:all 0.2s;}
+.run-btn:hover{background:rgba(0,255,136,0.08);}
+.run-btn:disabled{border-color:var(--dim);color:var(--dim);cursor:not-allowed;}
+
+#progressWrap{background:var(--panel);border:1px solid var(--border);padding:14px 16px;margin-bottom:12px;display:none;}
+.prog-bar-out{height:5px;background:var(--border);margin:8px 0;}
+.prog-bar-in{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));width:0%;transition:width 0.4s;}
+.prog-text{font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--dim);}
+.prog-pct{color:var(--green);font-size:0.9rem;}
+
+#results{display:none;}
+
+.verdict{padding:16px;border:1px solid;margin-bottom:12px;}
+.verdict.win{border-color:rgba(0,255,136,0.4);background:rgba(0,255,136,0.03);}
+.verdict.lose{border-color:rgba(255,51,85,0.4);background:rgba(255,51,85,0.03);}
+.verdict.neutral{border-color:rgba(255,170,0,0.4);background:rgba(255,170,0,0.03);}
+.verdict-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:3px;margin-bottom:6px;}
+.verdict-text{font-size:0.83rem;line-height:1.55;color:var(--text);}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;}
+.kpi{background:var(--panel);border:1px solid var(--border);padding:12px 14px;position:relative;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.c::before{background:var(--cyan);} .kpi.g::before{background:var(--green);}
+.kpi.r::before{background:var(--red);} .kpi.w::before{background:var(--warn);}
+.kpi.p::before{background:var(--purple);}
+.kpi-label{font-size:0.6rem;color:var(--dim);letter-spacing:2px;font-family:'Share Tech Mono',monospace;margin-bottom:4px;}
+.kpi-val{font-family:'Share Tech Mono',monospace;font-size:1.35rem;line-height:1;}
+.kpi-val.pos{color:var(--green);} .kpi-val.neg{color:var(--red);}
+.kpi-val.cy{color:var(--cyan);} .kpi-val.wa{color:var(--warn);} .kpi-val.pu{color:var(--purple);}
+.kpi-sub{font-size:0.65rem;color:var(--dim);margin-top:3px;font-family:'Share Tech Mono',monospace;}
+
+.chart-box{background:var(--panel);border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+.chart-title{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:3px;color:var(--dim);margin-bottom:10px;text-transform:uppercase;}
+canvas{display:block;width:100%;}
+
+.strategy-box{background:var(--panel);border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+.strat-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.82rem;}
+.strat-item:last-child{border-bottom:none;}
+.strat-name{display:flex;align-items:center;gap:8px;color:var(--text);}
+.strat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.strat-stats{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.7rem;}
+
+.genome-box{background:var(--panel);border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+.gene-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:0.78rem;}
+.gene-name{color:var(--dim);width:120px;flex-shrink:0;font-size:0.7rem;}
+.gene-bar-bg{flex:1;height:4px;background:var(--border);}
+.gene-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width 0.8s;}
+.gene-val{color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:0.68rem;width:42px;text-align:right;}
+
+.trades-box{background:var(--panel);border:1px solid var(--border);padding:14px;margin-bottom:10px;max-height:320px;overflow-y:auto;}
+.trades-header{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:3px;color:var(--dim);margin-bottom:10px;display:flex;justify-content:space-between;text-transform:uppercase;}
+.trade-row{display:flex;gap:6px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.025);font-family:'Share Tech Mono',monospace;font-size:0.66rem;align-items:center;flex-wrap:wrap;}
+.trade-row:last-child{border-bottom:none;}
+.tag{padding:2px 6px;font-size:0.58rem;font-weight:700;}
+.tag.long{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+.tag.short{background:rgba(255,51,85,0.1);color:var(--red);border:1px solid rgba(255,51,85,0.2);}
+
+.info-tip{background:rgba(0,229,255,0.03);border:1px solid rgba(0,229,255,0.12);padding:10px 14px;margin-top:10px;font-size:0.77rem;line-height:1.6;color:var(--text);}
+.info-tip strong{color:var(--cyan);}
+
+.export-bar{display:flex;gap:8px;margin-bottom:16px;}
+.ebtn{flex:1;padding:10px;background:transparent;border:1px solid;font-family:'Rajdhani',sans-serif;font-size:0.85rem;font-weight:600;letter-spacing:2px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.ebtn.cy{border-color:var(--cyan);color:var(--cyan);}
+.ebtn.gr{border-color:var(--green);color:var(--green);}
+.ebtn.cy:hover{background:rgba(0,229,255,0.08);}
+.ebtn.gr:hover{background:rgba(0,255,136,0.08);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">NEXUS <em>BACKTEST</em> <span style="font-size:1rem;color:var(--warn)">v3</span></div>
+  <div class="subtitle">BTC/USDT · 6 MESI · CANDELE 1H · BINANCE · PARAMETRI MODIFICABILI · DETTAGLIO STRATEGIE</div>
+</header>
+
+<!-- CONFIG PANEL -->
+<div class="config-panel">
+  <div class="config-title">⚙ CONFIGURA I PARAMETRI — modifica e premi RUN BACKTEST</div>
+  <div class="config-grid">
+    <div class="param-row">
+      <div class="param-label">Stop Loss <span id="slLbl">3.0%</span></div>
+      <input type="range" id="sl" min="1" max="10" step="0.5" value="3" oninput="document.getElementById('slLbl').textContent=this.value+'%'">
+    </div>
+    <div class="param-row">
+      <div class="param-label">Take Profit <span id="tpLbl">6.0%</span></div>
+      <input type="range" id="tp" min="2" max="20" step="0.5" value="6" oninput="document.getElementById('tpLbl').textContent=this.value+'%'">
+    </div>
+    <div class="param-row">
+      <div class="param-label">RSI Oversold (buy) <span id="rsiOsLbl">30</span></div>
+      <input type="range" id="rsiOs" min="10" max="45" step="1" value="30" oninput="document.getElementById('rsiOsLbl').textContent=this.value">
+    </div>
+    <div class="param-row">
+      <div class="param-label">RSI Overbought (sell) <span id="rsiObLbl">70</span></div>
+      <input type="range" id="rsiOb" min="55" max="90" step="1" value="70" oninput="document.getElementById('rsiObLbl').textContent=this.value">
+    </div>
+    <div class="param-row">
+      <div class="param-label">Soglia entrata AI <span id="entLbl">0.65</span></div>
+      <input type="range" id="ent" min="0.40" max="0.90" step="0.01" value="0.65" oninput="document.getElementById('entLbl').textContent=parseFloat(this.value).toFixed(2)">
+    </div>
+    <div class="param-row">
+      <div class="param-label">Rischio per trade <span id="riskLbl">2%</span></div>
+      <input type="range" id="risk" min="1" max="5" step="0.5" value="2" oninput="document.getElementById('riskLbl').textContent=this.value+'%'">
+    </div>
+    <div class="param-row">
+      <div class="param-label">Commissione Binance <span id="commLbl">0.10%</span></div>
+      <input type="range" id="comm" min="0" max="0.50" step="0.05" value="0.10" oninput="document.getElementById('commLbl').textContent=parseFloat(this.value).toFixed(2)+'%'">
+    </div>
+    <div class="param-row">
+      <div class="param-label">Periodo RSI <span id="rsiPLbl">14</span></div>
+      <input type="range" id="rsiP" min="5" max="30" step="1" value="14" oninput="document.getElementById('rsiPLbl').textContent=this.value">
+    </div>
+  </div>
+  <select id="mode">
+    <option value="mixed">Strategia mista (Long + Short)</option>
+    <option value="long">Solo Long — compra e vendi</option>
+    <option value="short">Solo Short — vendi allo scoperto</option>
+  </select>
+  <button class="run-btn" id="runBtn" onclick="startBacktest()">▶ RUN BACKTEST</button>
+</div>
+
+<!-- PROGRESS -->
+<div id="progressWrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <span class="prog-text" id="progLabel">Inizializzazione...</span>
+    <span class="prog-pct" id="progPct">0%</span>
+  </div>
+  <div class="prog-bar-out"><div class="prog-bar-in" id="progBar"></div></div>
+  <div class="prog-text" id="progDetail" style="margin-top:5px"></div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+
+  <div class="verdict" id="verdictBox">
+    <div class="verdict-title" id="verdictTitle"></div>
+    <div class="verdict-text" id="verdictText"></div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi g"><div class="kpi-label">RENDIMENTO TOTALE</div><div class="kpi-val" id="kRet"></div><div class="kpi-sub" id="kRetSub"></div></div>
+    <div class="kpi c"><div class="kpi-label">SHARPE RATIO</div><div class="kpi-val cy" id="kSharpe"></div><div class="kpi-sub">>1 ottimo, >0.5 accettabile</div></div>
+    <div class="kpi r"><div class="kpi-label">MAX DRAWDOWN</div><div class="kpi-val neg" id="kDD"></div><div class="kpi-sub">perdita massima dal picco</div></div>
+    <div class="kpi w"><div class="kpi-label">WIN RATE</div><div class="kpi-val wa" id="kWR"></div><div class="kpi-sub" id="kWRsub"></div></div>
+    <div class="kpi p"><div class="kpi-label">PROFIT FACTOR</div><div class="kpi-val pu" id="kPF"></div><div class="kpi-sub">>1.3 robusto, >1.5 ottimo</div></div>
+    <div class="kpi c"><div class="kpi-label">TRADE TOTALI</div><div class="kpi-val cy" id="kTrades"></div><div class="kpi-sub" id="kTradesSub"></div></div>
+    <div class="kpi g"><div class="kpi-label">CAPITALE FINALE</div><div class="kpi-val pos" id="kCap"></div><div class="kpi-sub">partendo da $10,000</div></div>
+    <div class="kpi w"><div class="kpi-label">BOT vs BUY&HOLD</div><div class="kpi-val" id="kBH"></div><div class="kpi-sub" id="kBHsub"></div></div>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-title">CURVA EQUITY — BOT (cyan) vs BUY&HOLD (arancio)</div>
+    <canvas id="eqChart" height="190"></canvas>
+  </div>
+
+  <div class="chart-box">
+    <div class="chart-title">DRAWDOWN % NEL TEMPO</div>
+    <canvas id="ddChart" height="90"></canvas>
+  </div>
+
+  <!-- STRATEGY DETAIL -->
+  <div class="strategy-box">
+    <div class="chart-title">DETTAGLIO STRATEGIE — QUALI SEGNALI HANNO FUNZIONATO MEGLIO</div>
+    <div id="stratList"></div>
+    <div class="info-tip">
+      <strong>Come leggere:</strong> ogni riga è una combinazione di segnali tecnici che ha triggerato un trade.
+      <strong>Win %</strong> = quante volte quel segnale ha portato profitto.
+      <strong>P&L medio</strong> = guadagno/perdita medio per trade di quella tipologia.
+      Concentrati sui segnali con Win% &gt; 55% e P&L medio positivo.
+    </div>
+  </div>
+
+  <!-- GENOME -->
+  <div class="genome-box">
+    <div class="chart-title">GENOME OTTIMIZZATO DOPO EVOLUZIONE</div>
+    <div id="genomePanel"></div>
+    <div class="info-tip" style="margin-top:8px">
+      Questi sono i <strong>parametri ottimali</strong> trovati dall'algoritmo evolutivo.
+      Copiali negli slider qui sopra e riesegui il backtest per confrontare.
+    </div>
+  </div>
+
+  <!-- TRADE LOG -->
+  <div class="trades-box">
+    <div class="trades-header">
+      <span>STORICO TRADE (ultimi 60)</span>
+      <span id="tradeCountLbl" style="color:var(--cyan)"></span>
+    </div>
+    <div id="tradeList"></div>
+  </div>
+
+  <div class="export-bar">
+    <button class="ebtn cy" onclick="location.reload()">↺ NUOVO TEST</button>
+    <button class="ebtn gr" onclick="exportCSV()">⬇ ESPORTA CSV</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+const INIT_CAP=10000, SYMBOL='BTCUSDT', INTERVAL='1h', MONTHS=6;
+let _trades=[], _candles=[];
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function getP(){
+  return {
+    sl:   +document.getElementById('sl').value/100,
+    tp:   +document.getElementById('tp').value/100,
+    rsiOs:+document.getElementById('rsiOs').value,
+    rsiOb:+document.getElementById('rsiOb').value,
+    ent:  +document.getElementById('ent').value,
+    risk: +document.getElementById('risk').value/100,
+    comm: +document.getElementById('comm').value/100,
+    rsiP: +document.getElementById('rsiP').value,
+    mode:  document.getElementById('mode').value
+  };
+}
+
+function setProgress(pct,label,detail){
+  document.getElementById('progBar').style.width=pct+'%';
+  document.getElementById('progPct').textContent=Math.round(pct)+'%';
+  document.getElementById('progLabel').textContent=label;
+  document.getElementById('progDetail').textContent=detail;
+}
+
+// ---- INDICATORS ----
+function rsi(closes,per){
+  if(closes.length<per+1)return 50;
+  let g=0,l=0;
+  for(let i=closes.length-per;i<closes.length;i++){const d=closes[i]-closes[i-1];d>0?g+=d:l-=d;}
+  if(!l)return 100;
+  return 100-100/(1+(g/per)/(l/per));
+}
+function ema(arr,p){
+  if(arr.length<p)return arr[arr.length-1]||0;
+  const k=2/(p+1);let e=arr[arr.length-p];
+  for(let i=arr.length-p+1;i<arr.length;i++)e=arr[i]*k+e*(1-k);
+  return e;
+}
+function macd(closes){const e12=ema(closes,12),e26=ema(closes,26);return{h:(e12-e26)*0.25};}
+function bb(closes,p=20){
+  if(closes.length<p){const c=closes[closes.length-1];return{u:c*1.02,l:c*0.98};}
+  const sl=closes.slice(-p),m=sl.reduce((a,b)=>a+b,0)/p;
+  const s=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/p);
+  return{u:m+2*s,l:m-2*s};
+}
+
+// ---- SIGNAL ----
+function signal(closes,pos,p){
+  if(closes.length<30)return{a:'WAIT',c:0,strat:'WAIT'};
+  const R=rsi(closes,p.rsiP), M=macd(closes), B=bb(closes);
+  const price=closes[closes.length-1], prev=closes[Math.max(0,closes.length-6)];
+  const mom=(price-prev)/prev;
+  let bull=0,bear=0; const sigs=[];
+
+  if(R<p.rsiOs){bull+=0.35;sigs.push('RSI_OS');}
+  if(R>p.rsiOb){bear+=0.35;sigs.push('RSI_OB');}
+  R<50?bull+=0.08:bear+=0.08;
+  if(M.h>0){bull+=0.22;sigs.push('MACD+');}else{bear+=0.22;sigs.push('MACD-');}
+  if(price<B.l){bull+=0.28;sigs.push('BB_LOW');}
+  if(price>B.u){bear+=0.28;sigs.push('BB_HIGH');}
+  if(mom>0.01){bull+=0.12;sigs.push('MOM+');}
+  if(mom<-0.01){bear+=0.12;sigs.push('MOM-');}
+
+  const tot=bull+bear+0.01, bC=bull/tot, rC=bear/tot;
+  const strat=sigs.join('+');
+  let a='WAIT', c=Math.max(bC,rC);
+
+  if(!pos&&bC>p.ent&&p.mode!=='short'){a='BUY';c=bC;}
+  else if(!pos&&rC>p.ent&&p.mode!=='long'){a='SELL';c=rC;}
+  else if(pos==='long'&&rC>0.54){a='EXIT';c=rC;}
+  else if(pos==='short'&&bC>0.54){a='EXIT';c=bC;}
+
+  return{a,c,strat};
+}
+
+// ---- BACKTEST ----
+function backtest(candles,p){
+  const closes=candles.map(c=>c.c);
+  let cap=INIT_CAP, pos=null;
+  const trades=[], equity=[INIT_CAP], strats={};
+
+  for(let i=30;i<candles.length;i++){
+    const c=candles[i], price=c.c;
+    if(pos){
+      let closed=false,reason='',cp=price;
+      if(pos.type==='long'){
+        if(c.l<=pos.sl){closed=true;reason='STOP LOSS';cp=pos.sl;}
+        else if(c.h>=pos.tp){closed=true;reason='TAKE PROFIT';cp=pos.tp;}
+      }else{
+        if(c.h>=pos.sl){closed=true;reason='STOP LOSS';cp=pos.sl;}
+        else if(c.l<=pos.tp){closed=true;reason='TAKE PROFIT';cp=pos.tp;}
+      }
+      if(!closed){const sg=signal(closes.slice(0,i+1),pos.type,p);if(sg.a==='EXIT'){closed=true;reason='SEGNALE';}}
+      if(closed){
+        const pct=pos.type==='long'?(cp-pos.entry)/pos.entry:(pos.entry-cp)/pos.entry;
+        const fee=pos.qty*cp*p.comm*2;
+        const pnl=pos.qty*cp*pct-fee;
+        cap+=pnl;
+        const t={openTime:pos.openTime,closeTime:c.t,type:pos.type,entry:pos.entry,exit:cp,
+          qty:pos.qty,pnl,pnlPct:pct*100,capital:cap,reason,strategy:pos.strat,
+          duration:Math.round((c.t-pos.openTime)/3600000)};
+        trades.push(t);
+        const sk=pos.strat||'MIXED';
+        if(!strats[sk])strats[sk]={w:0,n:0,pnl:0};
+        strats[sk].n++;if(pnl>0)strats[sk].w++;strats[sk].pnl+=pnl;
+        equity.push(cap);pos=null;
+      }
+    }
+    if(!pos){
+      const sg=signal(closes.slice(0,i+1),null,p);
+      if(sg.a==='BUY'||sg.a==='SELL'){
+        const qty=(cap*p.risk)/price;
+        cap-=qty*price*p.comm;
+        pos={type:sg.a==='BUY'?'long':'short',entry:price,qty,openTime:c.t,
+          sl:sg.a==='BUY'?price*(1-p.sl):price*(1+p.sl),
+          tp:sg.a==='BUY'?price*(1+p.tp):price*(1-p.tp),strat:sg.strat};
+      }
+    }
+    if(i%50===0)equity.push(cap);
+  }
+  if(pos){const lp=closes[closes.length-1];const pct=pos.type==='long'?(lp-pos.entry)/pos.entry:(pos.entry-lp)/pos.entry;cap+=pos.qty*lp*pct;equity.push(cap);}
+  return{trades,equity,finalCap:cap,strats};
+}
+
+// ---- EVOLVE ----
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function evolve(p,fit){
+  const r=fit>0.52?0.025:0.09;
+  return{...p,
+    rsiOs:clamp(p.rsiOs+(Math.random()-.5)*20*r,10,45),
+    rsiOb:clamp(p.rsiOb+(Math.random()-.5)*20*r,55,90),
+    ent:clamp(p.ent+(Math.random()-.5)*r*1.5,.42,.88),
+    sl:clamp(p.sl+(Math.random()-.5)*r*.08,.01,.10),
+    tp:clamp(p.tp+(Math.random()-.5)*r*.15,.02,.20),
+  };
+}
+
+// ---- METRICS ----
+function metrics(trades,equity,candles){
+  if(!trades.length)return null;
+  const wins=trades.filter(t=>t.pnl>0), losses=trades.filter(t=>t.pnl<=0);
+  const gp=wins.reduce((a,t)=>a+t.pnl,0), gl=Math.abs(losses.reduce((a,t)=>a+t.pnl,0));
+  const fin=equity[equity.length-1], ret=(fin-INIT_CAP)/INIT_CAP;
+  const bh=(candles[candles.length-1].c-candles[0].c)/candles[0].c;
+  let peak=INIT_CAP,maxDD=0;
+  equity.forEach(v=>{if(v>peak)peak=v;const d=(peak-v)/peak;if(d>maxDD)maxDD=d;});
+  const rs=[];for(let i=1;i<equity.length;i++)rs.push((equity[i]-equity[i-1])/equity[i-1]);
+  const mr=rs.reduce((a,b)=>a+b,0)/rs.length, sr=Math.sqrt(rs.reduce((a,b)=>a+(b-mr)**2,0)/rs.length);
+  const sharpe=sr>0?(mr/sr)*Math.sqrt(8760):0;
+  return{wr:wins.length/trades.length,wins:wins.length,losses:losses.length,
+    gp,gl,pf:gl>0?gp/gl:99,ret,fin,maxDD,sharpe,bh,
+    avgDur:trades.reduce((a,t)=>a+t.duration,0)/trades.length,
+    avgW:wins.length?gp/wins.length:0,avgL:losses.length?gl/losses.length:0};
+}
+
+// ---- DRAW ----
+function drawLine(id,datasets,opts={}){
+  const cv=document.getElementById(id);if(!cv)return;
+  const ctx=cv.getContext('2d');
+  cv.width=cv.offsetWidth||cv.clientWidth||380;
+  const h=cv.height,w=cv.width;
+  ctx.fillStyle='#03050a';ctx.fillRect(0,0,w,h);
+  const allV=datasets.flatMap(d=>d.data);
+  const minV=opts.minV!==undefined?opts.minV:Math.min(...allV);
+  const maxV=opts.maxV!==undefined?opts.maxV:Math.max(...allV);
+  const range=(maxV-minV)||1;
+  for(let i=0;i<=4;i++){
+    const y=h*(i/4);ctx.strokeStyle='#0e1e30';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+    ctx.fillStyle='#3a5570';ctx.font='9px Share Tech Mono';
+    ctx.fillText((maxV-range*(i/4)).toFixed(opts.dec||0),3,y>10?y-2:10);
+  }
+  if(opts.base!==undefined){
+    const by=h-((opts.base-minV)/range*h);
+    ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(0,by);ctx.lineTo(w,by);ctx.stroke();ctx.setLineDash([]);
+  }
+  datasets.forEach(ds=>{
+    const n=ds.data.length;if(n<2)return;
+    if(ds.fill){
+      ctx.beginPath();
+      ds.data.forEach((v,i)=>{const x=(i/(n-1))*w,y=h-((v-minV)/range*h);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+      ctx.lineTo(w,h-((opts.base||minV)-minV)/range*h);
+      ctx.lineTo(0,h-((opts.base||minV)-minV)/range*h);
+      ctx.closePath();ctx.fillStyle=ds.fc||'rgba(0,229,255,0.05)';ctx.fill();
+    }
+    ctx.beginPath();ctx.strokeStyle=ds.color||'#00e5ff';ctx.lineWidth=ds.lw||1.5;
+    ds.data.forEach((v,i)=>{const x=(i/(n-1))*w,y=h-((v-minV)/range*h);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();
+  });
+  if(opts.legend){opts.legend.forEach((l,i)=>{ctx.fillStyle=l.color;ctx.font='9px Share Tech Mono';ctx.fillText('— '+l.label,6+i*90,14);});}
+}
+
+// ---- RENDER ----
+function render(m,equity,bhEq,trades,strats,bestP){
+  document.getElementById('results').style.display='block';
+  document.getElementById('progressWrap').style.display='none';
+
+  const vb=document.getElementById('verdictBox');
+  const isBeat=m.ret>m.bh, isProfit=m.ret>0;
+  if(isBeat){
+    vb.className='verdict win';
+    document.getElementById('verdictTitle').style.color='var(--green)';
+    document.getElementById('verdictTitle').textContent='🏆 STRATEGIA VINCENTE — BATTE IL BUY&HOLD';
+    document.getElementById('verdictText').textContent=`Rendimento bot: +${(m.ret*100).toFixed(2)}% vs BTC Buy&Hold: ${(m.bh*100).toFixed(2)}%. Vantaggio: +${((m.ret-m.bh)*100).toFixed(2)} punti%. Drawdown max ${(m.maxDD*100).toFixed(1)}% con ${trades.length} trade in 6 mesi.`;
+  }else if(isProfit){
+    vb.className='verdict neutral';
+    document.getElementById('verdictTitle').style.color='var(--warn)';
+    document.getElementById('verdictTitle').textContent='⚠️ PROFITTEVOLE MA SOTTO IL MERCATO';
+    document.getElementById('verdictText').textContent=`Il bot guadagna +${(m.ret*100).toFixed(2)}% ma BTC ha reso ${(m.bh*100).toFixed(2)}%. Profit Factor ${m.pf.toFixed(2)} — prova ad alzare la soglia di entrata (slider "Soglia entrata AI") verso 0.70-0.75 per ridurre i trade e migliorare la qualità.`;
+  }else{
+    vb.className='verdict lose';
+    document.getElementById('verdictTitle').style.color='var(--red)';
+    document.getElementById('verdictTitle').textContent='🔴 STRATEGIA NON PROFITTEVOLE — OTTIMIZZA';
+    const prob=m.wr<0.45?`Win Rate basso (${(m.wr*100).toFixed(0)}%) — alza "Soglia entrata AI"`:m.pf<1?`Profit Factor ${m.pf.toFixed(2)} — allarga Take Profit o restringi Stop Loss`:`Troppi trade (${trades.length}) — alza "Soglia entrata AI"`;
+    document.getElementById('verdictText').textContent=`Perdita del ${(Math.abs(m.ret)*100).toFixed(2)}% in 6 mesi. Problema principale: ${prob}. Usa i suggerimenti del Genome Ottimizzato qui sotto.`;
+  }
+
+  // KPIs
+  const kr=document.getElementById('kRet');
+  kr.textContent=(m.ret>=0?'+':'')+(m.ret*100).toFixed(2)+'%';
+  kr.className='kpi-val '+(m.ret>=0?'pos':'neg');
+  document.getElementById('kRetSub').textContent=`capitale: $${m.fin.toFixed(0)}`;
+  const ks=document.getElementById('kSharpe');
+  ks.textContent=m.sharpe.toFixed(3);
+  ks.style.color=m.sharpe>=1?'var(--green)':m.sharpe>=0?'var(--warn)':'var(--red)';
+  document.getElementById('kDD').textContent='-'+(m.maxDD*100).toFixed(2)+'%';
+  document.getElementById('kWR').textContent=(m.wr*100).toFixed(1)+'%';
+  document.getElementById('kWRsub').textContent=`${m.wins}W / ${m.losses}L`;
+  const kp=document.getElementById('kPF');
+  kp.textContent=m.pf.toFixed(2);
+  kp.style.color=m.pf>=1.5?'var(--green)':m.pf>=1?'var(--warn)':'var(--red)';
+  document.getElementById('kTrades').textContent=trades.length;
+  document.getElementById('kTradesSub').textContent=`durata media ${m.avgDur.toFixed(0)}h`;
+  document.getElementById('kCap').textContent='$'+m.fin.toFixed(2);
+  const kb=document.getElementById('kBH');
+  const diff=m.ret-m.bh;
+  kb.textContent=(diff>=0?'+':'')+(diff*100).toFixed(2)+'%';
+  kb.className='kpi-val '+(diff>=0?'pos':'neg');
+  document.getElementById('kBHsub').textContent=`BH: ${(m.bh*100).toFixed(2)}%`;
+
+  // Charts
+  drawLine('eqChart',[
+    {data:bhEq,color:'rgba(255,170,0,0.55)',lw:1},
+    {data:equity,color:'#00e5ff',lw:2,fill:true,fc:'rgba(0,229,255,0.05)'}
+  ],{base:INIT_CAP,dec:0,legend:[{color:'#00e5ff',label:'BOT'},{color:'rgba(255,170,0,0.9)',label:'BUY&HOLD'}]});
+
+  let pk=equity[0],maxD=0;
+  const ddS=equity.map(v=>{if(v>pk)pk=v;return-((pk-v)/pk*100);});
+  drawLine('ddChart',[{data:ddS,color:'var(--red)',lw:1.5,fill:true,fc:'rgba(255,51,85,0.06)'}],
+    {maxV:0,minV:Math.min(...ddS)*1.1,dec:1});
+
+  // Strategy detail
+  const colors=['#00e5ff','#00ff88','#ffaa00','#bb77ff','#ff3355','#00ccaa','#ff8800'];
+  const sorted=Object.entries(strats).sort((a,b)=>b[1].pnl-a[1].pnl);
+  document.getElementById('stratList').innerHTML=sorted.map(([k,v],i)=>`
+    <div class="strat-item">
+      <div class="strat-name">
+        <div class="strat-dot" style="background:${colors[i%colors.length]}"></div>
+        <div>
+          <div style="font-size:0.8rem">${k}</div>
+          <div style="font-size:0.65rem;color:var(--dim);margin-top:1px">${v.n} trade · durata media —</div>
+        </div>
+      </div>
+      <div class="strat-stats">
+        <div style="color:${v.w/v.n>=0.5?'var(--green)':'var(--red)'}">Win: ${(v.w/v.n*100).toFixed(0)}% (${v.w}/${v.n})</div>
+        <div style="color:${v.pnl>=0?'var(--green)':'var(--red)'}">P&L tot: ${v.pnl>=0?'+':''}$${v.pnl.toFixed(1)}</div>
+        <div style="color:var(--dim)">Avg: ${v.pnl/v.n>=0?'+':''}$${(v.pnl/v.n).toFixed(2)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Genome
+  const gN={rsiOs:'RSI Oversold',rsiOb:'RSI Overbought',ent:'Soglia Entrata',sl:'Stop Loss',tp:'Take Profit',rsiP:'Periodo RSI',risk:'Rischio/Trade',comm:'Commissione'};
+  const gL={rsiOs:[10,45],rsiOb:[55,90],ent:[0.4,0.9],sl:[0.01,0.1],tp:[0.02,0.2],rsiP:[5,30],risk:[0.01,0.05],comm:[0,0.005]};
+  document.getElementById('genomePanel').innerHTML=Object.entries(bestP).filter(([k])=>gN[k]).map(([k,v])=>{
+    const[mn,mx]=gL[k]||[0,1];
+    const pct=Math.min(100,Math.max(0,((v-mn)/(mx-mn))*100));
+    const disp=['sl','tp','risk','comm'].includes(k)?(v*100).toFixed(2)+'%':typeof v==='number'?v.toFixed(2):v;
+    return`<div class="gene-row">
+      <div class="gene-name">${gN[k]}</div>
+      <div class="gene-bar-bg"><div class="gene-bar-fill" style="width:${pct}%"></div></div>
+      <div class="gene-val">${disp}</div>
+    </div>`;
+  }).join('');
+
+  // Trade list
+  document.getElementById('tradeCountLbl').textContent=`${trades.length} totali`;
+  document.getElementById('tradeList').innerHTML=trades.slice(-60).reverse().map(t=>`
+    <div class="trade-row">
+      <div style="color:var(--dim);min-width:56px">${new Date(t.openTime).toLocaleDateString('it',{month:'2-digit',day:'2-digit'})}</div>
+      <span class="tag ${t.type}">${t.type==='long'?'LONG':'SHORT'}</span>
+      <div style="min-width:62px">$${t.entry.toFixed(0)}</div>
+      <div style="color:var(--dim);min-width:62px">→$${t.exit.toFixed(0)}</div>
+      <div style="color:${t.pnl>=0?'var(--green)':'var(--red)'};min-width:52px">${t.pnl>=0?'+':''}$${t.pnl.toFixed(1)}</div>
+      <div style="color:var(--dim);font-size:0.6rem">${t.duration}h</div>
+      <div style="color:var(--warn);font-size:0.6rem;margin-left:auto">${t.reason}</div>
+    </div>
+  `).join('');
+}
+
+// ---- FETCH / SYNTH ----
+async function fetchCandles(){
+  const ms=3600000,total=MONTHS*30*24*ms,end=Date.now(),start=end-total;
+  let all=[],from=start;
+  while(from<end){
+    const url=`https://api.binance.com/api/v3/klines?symbol=${SYMBOL}&interval=${INTERVAL}&startTime=${from}&limit=1000`;
+    let r;try{r=await fetch(url);if(!r.ok)throw new Error();}catch(e){return null;}
+    const d=await r.json();if(!d.length)break;
+    all=all.concat(d);from=d[d.length-1][0]+ms;
+    setProgress(5+all.length/4400*22,'Download Binance',`${all.length.toLocaleString()} candele...`);
+    await sleep(60);
+  }
+  return all.map(c=>({t:+c[0],o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[5]}));
+}
+
+function synth(){
+  const n=MONTHS*30*24,ms=3600000,now=Date.now(),st=now-n*ms;
+  let p=60000+Math.random()*12000;const d=[];let reg='bull',rl=0;
+  for(let i=0;i<n;i++){
+    rl++;if(rl>Math.floor(Math.random()*280+70)){reg=['bull','bear','sideways'][Math.floor(Math.random()*3)];rl=0;}
+    const bias=reg==='bull'?0.00025:reg==='bear'?-0.00025:0;
+    const vol=0.006+Math.random()*0.009;
+    const chg=(Math.random()-.5)*vol+bias;
+    const o=p;p*=(1+chg);const amp=p*vol*.5;
+    d.push({t:st+i*ms,o,h:Math.max(o,p)+Math.random()*amp,l:Math.min(o,p)-Math.random()*amp,c:p,v:200+Math.random()*1500});
+  }
+  return d;
+}
+
+// ---- EXPORT ----
+function exportCSV(){
+  const h=['Data','Tipo','Entry','Exit','Durata(h)','PnL($)','PnL(%)','Capitale','Uscita','Strategia'];
+  const rows=_trades.map(t=>[new Date(t.openTime).toISOString(),t.type,t.entry.toFixed(2),t.exit.toFixed(2),t.duration,t.pnl.toFixed(2),t.pnlPct.toFixed(3),t.capital.toFixed(2),t.reason,t.strategy]);
+  const csv=[h,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv,'+encodeURIComponent(csv);a.download='backtest_v3.csv';a.click();
+}
+
+// ---- MAIN ----
+async function startBacktest(){
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('results').style.display='none';
+  document.getElementById('progressWrap').style.display='block';
+  window.scrollTo(0,0);
+
+  const userP=getP();
+  setProgress(2,'Download Binance','Connessione...');await sleep(200);
+  let raw=await fetchCandles();
+  if(!raw||raw.length<100){
+    setProgress(26,'Dati sintetici','Binance non raggiungibile — simulazione multi-regime');
+    await sleep(400);raw=synth();
+  }
+  _candles=raw;
+  setProgress(28,'Pre-processing',`${raw.length.toLocaleString()} candele pronte`);await sleep(150);
+
+  let res=backtest(raw,userP);
+  let best={cap:res.finalCap,p:{...userP},trades:res.trades,eq:res.equity,strats:res.strats};
+  const f0=res.trades.filter(t=>t.pnl>0).length/Math.max(res.trades.length,1);
+
+  for(let g=1;g<=12;g++){
+    const pct=30+(g/12)*55;
+    setProgress(pct,`Evoluzione Gen ${g}/12`,`Best: $${best.cap.toFixed(0)} | Trade: ${best.trades.length}`);
+    await sleep(18);
+    const cp=evolve(best.p,best.trades.filter(t=>t.pnl>0).length/Math.max(best.trades.length,1));
+    const cr=backtest(raw,cp);
+    if(cr.finalCap>best.cap||(Math.random()<0.12&&g<6)){
+      best={cap:cr.finalCap,p:{...cp},trades:cr.trades,eq:cr.equity,strats:cr.strats};
+    }
+    await sleep(25);
+  }
+
+  setProgress(88,'Calcolo metriche','...');await sleep(180);
+  _trades=best.trades;
+  const m=metrics(best.trades,best.eq,raw);
+  if(!m){document.getElementById('progLabel').textContent='Nessun trade — abbassa la soglia di entrata';document.getElementById('runBtn').disabled=false;return;}
+
+  const bhS=raw[0].c;
+  const bhEq=best.eq.map((_,i)=>{
+    const idx=Math.min(Math.floor(i/best.eq.length*raw.length),raw.length-1);
+    return INIT_CAP*(raw[idx].c/bhS);
+  });
+
+  setProgress(97,'Rendering...');await sleep(100);
+  render(m,best.eq,bhEq,best.trades,best.strats,best.p);
+  setProgress(100,'COMPLETATO ✓','');
+  document.getElementById('runBtn').disabled=false;
+}
+</script>
+</body>
+</html>
